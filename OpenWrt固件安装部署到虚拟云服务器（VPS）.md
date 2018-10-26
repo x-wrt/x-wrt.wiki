@@ -100,5 +100,5 @@ cat /dev/shm/openwrt.img >/dev/vda && reboot
 `其次，如果有需要，进入系统，管理权页面，开启ssh账号密码登录，然后设置防火墙开放22端口`
 
 
-![注意事项linode1](https://raw.githubusercontent.com/ptpt52/openwrt-opewrt.wiki/master/linode1.png)
+![注意事项linode1](https://raw.githubusercontent.com/wiki/ptpt52/openwrt-openwrt/linode1.png)
 
