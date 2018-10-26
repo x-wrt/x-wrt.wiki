@@ -98,3 +98,7 @@ cat /dev/shm/openwrt.img >/dev/vda && reboot
 `最主要的配置：首先要立刻修改默认的管理密码，默认的账号密码是 root/admin`
 
 `其次，如果有需要，进入系统，管理权页面，开启ssh账号密码登录，然后设置防火墙开放22端口`
+
+
+![注意事项linode1](https://raw.githubusercontent.com/ptpt52/openwrt-opewrt.wiki/master/linode1.png)
+
