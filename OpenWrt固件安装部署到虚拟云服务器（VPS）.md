@@ -18,7 +18,7 @@
 2. 上传固件
 ```sh
 把固件（比如natcap-4.0-b2018xxxxxxxx-x86-64-combined-ext4.img.gz）
-上传的VPS的/root/目录（其它目录也是可以的）
+上传到VPS的/root/目录（其它目录也是可以的）
 ```
 
 3. 确定磁盘的路径 
