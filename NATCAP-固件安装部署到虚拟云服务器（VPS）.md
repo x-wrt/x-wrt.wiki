@@ -30,3 +30,25 @@
 `要把 /etc/fstab 修改一下，把 / 挂载选项改成 ro 只读挂载，然后 reboot 重启VPS系统`
 
 6. 开始刷机
+
+`选择一个 tmpfs 类型的路径，用 df -h 命令查看并选择，剩余空间要大于400M，比如 /dev/shm/ 可能就合适。`
+
+`步骤1: 把固件写入 /dev/shm/ 路径，如果网络配置是自动获取IP，使用下面命令`
+
+> _(zcat /root/natcap-xx.img.gz;echo open=443,network=dhcp)>/dev/shm/openwrt.img_
+
+`如果网络配置是静态配置IP，使用下面命令`
+
+> _(zcat /root/natcap-xx.img.gz;echo open=443,network=172.21.170.245,255.255.240.0,172.21.175.253,8.8.8.8) >/dev/shm/openwrt.img_
+
+`注意这个命令，open=xxx 是设置开放端口，因为openwrt系统默认wan口无法访问，所以设置open开放443端口，就可以访问https的管理界面。network=ip,mask,gateway,dns 是设置静态IP地址和DNS，这里4个IP参数全部需要，缺一不可`
+
+`我们要用这种方式预先给系统设置网络配置和防火墙配置，否则刷机后，VPS将无法访问，彻底“丢失了”`
+
+`步骤2: 把固件刷入磁盘并且重启`
+
+>cat /dev/shm/openwrt.img >/dev/vda && reboot
+
+`重启成功后，重新访问管理界面 https://[VPS_IP]/，进行更多的配置`
+
+`最主要的配置：首先要立刻修改默认的管理密码，默认的账号密码是 root/admin，其次，如果有需要，进入系统，管理权页面，开启账号密码wan口登录`
