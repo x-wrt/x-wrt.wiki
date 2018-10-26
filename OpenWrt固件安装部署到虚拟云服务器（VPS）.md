@@ -17,12 +17,14 @@
 
 2. 上传固件
 ```sh
-把固件（比如natcap-4.0-b2018xxxxxxxx-x86-64-combined-ext4.img.gz）上传的VPS的/root/目录（其它目录也是可以的）
+把固件（比如natcap-4.0-b2018xxxxxxxx-x86-64-combined-ext4.img.gz）
+上传的VPS的/root/目录（其它目录也是可以的）
 ```
 
 3. 确定磁盘的路径 
 ```sh
-用df -h 命令，查看 / 挂载的设备是什么，比如 /dev/vda1 那么就可以确定磁盘路径是 /dev/vda（去掉了1）
+用df -h 命令，查看 / 挂载的设备是什么，比如 /dev/vda1
+那么就可以确定磁盘路径是 /dev/vda（去掉了1）
 
 Filesystem      Size  Used Avail Use% Mounted on
 udev            916M     0  916M   0% /dev
@@ -36,17 +38,19 @@ tmpfs           188M     0  188M   0% /run/user/500
 
 4. 确定网络配置
 ```sh
-判断是自动获取IP还是静态配置IP，不同的运营商不一样 大概的判断方法是查看看配置 cat /etc/network/interfaces
+判断是自动获取IP还是静态配置IP，不同的运营商不一样
+大概的判断方法是查看看配置 cat /etc/network/interfaces
+这里明显是静态配置的IP
 
 auto lo
 iface lo inet loopback
 
 auto eth0
 iface eth0 inet static
-    address 10.135.156.55
-    netmask 255.255.192.0
-    post-up route add default gw 10.135.128.1 || true
-    pre-down route del default gw 10.135.128.1 || true
+    address 172.21.170.245
+    netmask 255.255.240.0
+    post-up route add default gw 172.21.175.253 || true
+    pre-down route del default gw 172.21.175.253 || true
 ```
 
 5. 刷机准备
@@ -61,14 +65,15 @@ iface eth0 inet static
 #
 # <file system> <mount point>   <type>  <options>       <dump>  <pass>
 # / was on /dev/sda2 during installation
-UUID=061939c8-339d-488f-9538-83b9cbf559ea /               ext4    errors=remount-ro 0       1
+UUID=061939c8-339d-488f-9538-83b9cbf559ea /     ext4    errors=remount-ro 0       1
 
 比如这个文件，把 errors=remount-ro  改成 ro
 ```
 
 6. 开始刷机
 ```sh
-选择一个 tmpfs 类型的路径，用 df -h 命令查看并选择，剩余空间要大于400M，比如 /dev/shm/ 可能就合适。
+选择一个 tmpfs 类型的路径，用 df -h 命令查看并选择，剩余空间要大于400M，
+比如 /dev/shm/ 可能就合适。
 步骤1: 把固件写入 /dev/shm/ 路径，如果网络配置是自动获取IP，使用下面命令
 
 (zcat /root/natcap-xx.img.gz; echo open=443,network=dhcp)>/dev/shm/openwrt.img
