@@ -1,6 +1,6 @@
 # x-wrt 旁路部署：旁路由作为 DHCP 分配服务器
 
-本文将详细介绍如何在 x-wrt 系统上配置旁路由作为 DHCP 服务器，为不同设备分配静态 IP 和默认网关。本文基于 `/etc/config/dhcp` 配置文件的格式。
+本文将详细介绍如何在 x-wrt 系统上配置旁路由作为 DHCP 服务器，为不同设备分配不同的静态 IP、默认网关以及自定义的 DNS 服务器。
 
 ---
 
@@ -14,8 +14,8 @@
    - **IP 地址**：192.168.1.2
    - **默认网关**：192.168.1.1（主路由的 IP 地址）
 3. **设备分类**：
-   - 设备 A 和 B（Tag1）：流量通过旁路由出口。
-   - 设备 C 和 D（Tag2）：流量通过主路由出口。
+   - 设备 A 和 B（Tag1）：流量通过旁路由出口，使用自定义 DNS（8.8.8.8）。
+   - 设备 C 和 D（Tag2）：流量通过主路由出口，使用自定义 DNS（1.1.1.1）。
 
 ---
 
@@ -65,28 +65,30 @@ config dhcp 'lan'
 	list ra_flags 'other-config'
 	option force '1'
 	option preferred_lifetime '5m'
-	# 根据 Tag1 分配的默认网关为旁路由
-	list dhcp_option 'tag:Tag1,3,192.168.1.2'
-	# 根据 Tag2 分配的默认网关为主路由
-	list dhcp_option 'tag:Tag2,3,192.168.1.1'
+	# 根据 Tag1 分配的默认网关为旁路由，并设置自定义 DNS 为 8.8.8.8
+	list dhcp_option 'tag:Tag1,3,192.168.1.2'  # 默认网关
+	list dhcp_option 'tag:Tag1,6,8.8.8.8'     # 自定义 DNS
+	# 根据 Tag2 分配的默认网关为主路由，并设置自定义 DNS 为 1.1.1.1
+	list dhcp_option 'tag:Tag2,3,192.168.1.1'  # 默认网关
+	list dhcp_option 'tag:Tag2,6,1.1.1.1'     # 自定义 DNS
 
 config host
-	list mac 'AA:BB:CC:DD:EE:FF'
+	option mac 'AA:BB:CC:DD:EE:FF'
 	option ip '192.168.1.101'
 	option tag 'Tag1'
 
 config host
-	list mac '11:22:33:44:55:66'
+	option mac '11:22:33:44:55:66'
 	option ip '192.168.1.102'
 	option tag 'Tag1'
 
 config host
-	list mac '22:33:44:55:66:77'
+	option mac '22:33:44:55:66:77'
 	option ip '192.168.1.103'
 	option tag 'Tag2'
 
 config host
-	list mac '33:44:55:66:77:88'
+	option mac '33:44:55:66:77:88'
 	option ip '192.168.1.104'
 	option tag 'Tag2'
 ```
@@ -98,15 +100,19 @@ config host
 1. **`config dhcp 'lan'`**：
    - 配置 LAN 接口的 DHCP 服务。
    - `start` 和 `limit` 定义 DHCP 分配的 IP 范围。
-   - `list dhcp_option`：根据不同的 `tag` 分配不同的默认网关。
-     - `tag:Tag1` 的设备网关为 `192.168.1.2`（旁路由）。
-     - `tag:Tag2` 的设备网关为 `192.168.1.1`（主路由）。
+   - `list dhcp_option`：
+     - `tag:Tag1` 的设备网关为 `192.168.1.2`（旁路由），DNS 为 `8.8.8.8`。
+     - `tag:Tag2` 的设备网关为 `192.168.1.1`（主路由），DNS 为 `1.1.1.1`。
 
 2. **`config host`**：
    - 定义特定设备的静态 IP 和对应的 `tag`。
    - `option mac`：设备的 MAC 地址。
    - `option ip`：分配的静态 IP 地址。
    - `option tag`：为设备打上特定的标签（`Tag1` 或 `Tag2`）。
+
+3. **DHCP 选项编号**：
+   - `3`：默认网关。
+   - `6`：DNS 服务器。
 
 ---
 
@@ -122,32 +128,33 @@ config host
 
 ## 测试与验证
 
-### 1. 验证设备的 IP 和网关
+### 1. 验证设备的 IP、网关和 DNS
 
-在各设备上检查网络配置，确保设备获取的 IP 地址和默认网关符合配置。
+在各设备上检查网络配置，确保设备获取的 IP 地址、默认网关和 DNS 符合配置。
 
 - Windows 用户：
   ```bash
-  ipconfig
+  ipconfig /all
   ```
 - Linux/macOS 用户：
   ```bash
   ifconfig
+  cat /etc/resolv.conf
   ```
 
-### 2. 测试网络出口
+### 2. 测试网络出口和 DNS
 
 1. **设备 A/B**（Tag1）：
-   ```bash
-   traceroute www.baidu.com
-   ```
-   应显示流量通过旁路由出口。
+   - 验证流量通过旁路由：
+     ```bash
+     traceroute www.bing.com
+     ```
 
 2. **设备 C/D**（Tag2）：
-   ```bash
-   traceroute www.baidu.com
-   ```
-   应显示流量通过主路由出口。
+   - 验证流量通过主路由：
+     ```bash
+     traceroute www.bing.com
+     ```
 
 ---
 
@@ -157,10 +164,10 @@ config host
    - 检查设备的 MAC 地址是否正确配置。
    - 确保设备获取的 IP 地址在 DHCP 范围内，并与静态分配一致。
 
-2. **默认网关未正确生效**：
+2. **默认网关或 DNS 未正确生效**：
    - 检查 `/etc/config/dhcp` 文件中的 `dhcp_option` 配置是否正确。
    - 确保 `dnsmasq` 服务已成功重启。
 
 ---
 
-完成上述配置后，您已成功实现旁路由作为 DHCP 服务器，并为不同设备分配不同的默认网关。
+完成上述配置后，您已成功实现旁路由作为 DHCP 服务器，并为不同设备分配不同的默认网关和 DNS 服务器。
